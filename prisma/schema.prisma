@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SELLER
+  SUPER_ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURN_REQUESTED
+  REFUNDED
+}
+
+enum RFQStatus {
+  OPEN
+  QUOTED
+  ACCEPTED
+  CLOSED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(CUSTOMER)
+  phone         String?
+  country       String    @default("IN")
+  preferredCurr String    @default("INR")
+  preferredLang String    @default("en")
+  isVerified    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sellerProfile SellerProfile?
+  products      Product[]
+  orders        Order[]        @relation("BuyerOrders")
+  wishlist      WishlistItem[]
+  rfqsSubmitted RFQ[]          @relation("BuyerRFQs")
+  rfqQuotes     RFQQuote[]
+  sentMessages  Message[]      @relation("SentMessages")
+  recvMessages  Message[]      @relation("RecvMessages")
+}
+
+model SellerProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName      String
+  businessType     String
+  gstOrTaxId       String?
+  iecCode          String?
+  city             String
+  state            String
+  country          String
+  yearsEstablished Int      @default(1)
+  isVerifiedBadge  Boolean  @default(false)
+  commissionRate   Float    @default(8.5)
+  totalRevenue     Float    @default(0)
+  rating           Float    @default(4.8)
+}
+
+model Category {
+  id            String     @id @default(cuid())
+  name          String
+  slug          String     @unique
+  icon          String?
+  parentId      String?
+  parent        Category?  @relation("SubCategories", fields: [parentId], references: [id])
+  subcategories Category[] @relation("SubCategories")
+  products      Product[]
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  sku               String   @unique
+  title             String
+  slug              String   @unique
+  description       String   @db.Text
+  brand             String?
+  images            String[]
+  categoryId        String
+  category          Category @relation(fields: [categoryId], references: [id])
+  sellerId          String
+  seller            User     @relation(fields: [sellerId], references: [id])
+  retailPrice       Float
+  compareAtPrice    Float?
+  stock             Int      @default(0)
+  isB2BEnabled      Boolean  @default(true)
+  moq               Int      @default(10)
+  unitType          String   @default("Piece")
+  b2bTiers          Json?
+  leadTimeDays      Int      @default(5)
+  originCountry     String   @default("India")
+  internationalShip Boolean  @default(true)
+  rating            Float    @default(4.5)
+  reviewCount       Int      @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  orderItems        OrderItem[]
+  wishlistItems     WishlistItem[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  buyerId         String
+  buyer           User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  orderType       String      @default("B2C")
+  currency        String      @default("INR")
+  subtotal        Float
+  shippingCost    Float
+  taxAmount       Float
+  totalAmount     Float
+  platformFee     Float       @default(0)
+  status          OrderStatus @default(PENDING)
+  paymentMethod   String
+  paymentStatus   String      @default("PENDING")
+  shippingType    String      @default("DOMESTIC")
+  shippingAddress Json
+  trackingNumber  String?
+  carrier         String?
+  returnReason    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  quantity   Int
+  unitPrice  Float
+  totalPrice Float
+}
+
+model RFQ {
+  id             String     @id @default(cuid())
+  buyerId        String
+  buyer          User       @relation("BuyerRFQs", fields: [buyerId], references: [id])
+  productName    String
+  categoryName   String
+  quantity       Int
+  unit           String
+  targetPrice    Float?
+  currency       String     @default("INR")
+  destination    String
+  specifications String     @db.Text
+  status         RFQStatus  @default(OPEN)
+  createdAt      DateTime   @default(now())
+
+  quotes         RFQQuote[]
+}
+
+model RFQQuote {
+  id           String   @id @default(cuid())
+  rfqId        String
+  rfq          RFQ      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  sellerId     String
+  seller       User     @relation(fields: [sellerId], references: [id])
+  quotedPrice  Float
+  moq          Int
+  deliveryDays Int
+  notes        String
+  isAccepted   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("RecvMessages", fields: [receiverId], references: [id])
+  productId  String?
+  content    String   @db.Text
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}

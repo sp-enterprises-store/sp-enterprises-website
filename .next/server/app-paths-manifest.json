@@ -1,0 +1,22 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/orders/route": "app/api/orders/route.js",
+  "/api/auth/route": "app/api/auth/route.js",
+  "/api/messages/route": "app/api/messages/route.js",
+  "/api/products/bulk-upload/route": "app/api/products/bulk-upload/route.js",
+  "/api/site-content/route": "app/api/site-content/route.js",
+  "/api/products/route": "app/api/products/route.js",
+  "/auth/login/page": "app/auth/login/page.js",
+  "/api/rfq/route": "app/api/rfq/route.js",
+  "/cart/page": "app/cart/page.js",
+  "/page": "app/page.js",
+  "/dashboard/seller/page": "app/dashboard/seller/page.js",
+  "/products/[slug]/page": "app/products/[slug]/page.js",
+  "/dashboard/customer/page": "app/dashboard/customer/page.js",
+  "/checkout/page": "app/checkout/page.js",
+  "/products/page": "app/products/page.js",
+  "/product-view/page": "app/product-view/page.js",
+  "/rfq/page": "app/rfq/page.js",
+  "/dashboard/admin/page": "app/dashboard/admin/page.js",
+  "/suppliers/page": "app/suppliers/page.js"
+}

@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #EAEDED;
+    color: #0F1111;
+  }
+}
+
+.amzn-card {
+  background-color: #FFFFFF;
+  border: 1px solid #D5D9D9;
+  border-radius: 4px;
+}
+
+.amzn-btn-yellow {
+  background-color: #FFD814;
+  border: 1px solid #FCD200;
+  color: #0F1111;
+  border-radius: 9999px;
+}
+
+.amzn-btn-yellow:hover {
+  background-color: #F7CA00;
+}
+
+.amzn-btn-orange {
+  background-color: #FFA41C;
+  border: 1px solid #FF8F00;
+  color: #0F1111;
+  border-radius: 9999px;
+}
+
+.amzn-btn-orange:hover {
+  background-color: #FA8900;
+}
+@keyframes speMarqueeLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes speMarqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee-left {
+  animation: speMarqueeLeft 26s linear infinite;
+}
+
+.animate-marquee-right {
+  animation: speMarqueeRight 26s linear infinite;
+}
