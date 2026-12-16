@@ -2864,15 +2864,16 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
                 <div className="space-y-4">
                   <form onSubmit={handleLoginSubmit} className="space-y-3">
                     <div>
-                      <label className="block text-xs font-bold mb-1">Email Address</label>
-                      <input
-                        type="email"
-                        required
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder={OWNER_EMAIL}
-                        className="w-full px-3 py-2 text-sm border border-[#D5D9D9] rounded-sm"
-                      />
+                      <label className="block text-xs font-bold mb-1">Email</label>
+<input
+  type="email"
+  autoComplete="off"
+  required
+  value={loginEmail}
+  onChange={(e) => setLoginEmail(e.target.value)}
+  placeholder="Enter email"
+  className="w-full px-3 py-2 text-sm border border-[#D5D9D9] rounded-sm"
+/>
                     </div>
                     <div>
                       <label className="block text-xs font-bold mb-1">Password</label>
