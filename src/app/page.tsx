@@ -490,7 +490,15 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
       setCart(readCartFromStorage());
       return loaded;
     };
-
+    void fetch('/api/catalog-sync', { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!active || !Array.isArray(data?.products) || data.products.length === 0) return;
+      const synced = data.products as ExtendedProduct[];
+      setProducts(synced);
+      saveCatalogProducts(synced);
+    })
+    .catch(() => {});
     const loaded = syncFromStorage();
     if (loaded[0]) {
       loadProductIntoEditor(loaded[0], 'basic');
@@ -568,40 +576,15 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     setTimeout(() => setToastMsg(null), 2600);
   };
 
-  const updateAndPersistProducts = (nextList: ExtendedProduct[]) => {
-    const prevList = products;
+ const updateAndPersistProducts = (nextList: ExtendedProduct[]) => {
     setProducts(nextList);
     saveCatalogProducts(nextList);
 
-    const prevMap = new Map(prevList.map((item) => [String(item.id), item]));
-    nextList.forEach((item) => {
-      const oldItem = prevMap.get(String(item.id));
-      const changed = !oldItem || JSON.stringify(oldItem) !== JSON.stringify(item);
-      if (!changed) return;
-
-      const payload = {
-        id: item.id,
-        title: item.title || item.name,
-        description: item.description || '',
-        brand: item.brand || 'SP Verified',
-        images: Array.isArray(item.images) && item.images.length > 0
-          ? item.images
-          : item.image
-            ? [item.image]
-            : [],
-        retailPrice: Number(item.retailPrice ?? item.price ?? 0),
-        compareAtPrice: item.compareAtPrice ? Number(item.compareAtPrice) : null,
-        stock: Number(item.stock ?? 100),
-        moq: Number(item.moq ?? 1),
-        isActive: item.isActive ?? true,
-      };
-
-      void fetch('/api/products', {
-        method: oldItem ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {});
-    });
+    void fetch('/api/catalog-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products: nextList }),
+    }).catch(() => {});
   };
 
   const persistCart = (nextCart: CartEntry[]) => {

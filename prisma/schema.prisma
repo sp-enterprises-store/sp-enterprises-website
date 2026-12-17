@@ -207,3 +207,8 @@ model WishlistItem {
 
   @@unique([userId, productId])
 }
+model CatalogStore {
+  id        String   @id @default("default")
+  data      Json
+  updatedAt DateTime @updatedAt
+}
