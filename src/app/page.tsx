@@ -37,7 +37,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/currency-i18n';
-import { loadCatalogProducts, saveCatalogProducts } from '@/lib/spe-store';
+import { loadCatalogProducts, saveCatalogProducts, readCatalogFromIndexedDB } from '@/lib/spe-store';
 import {
   getDistinctImage,
   INITIAL_SPE_PRODUCTS,
@@ -482,6 +482,8 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   };
 
   useEffect(() => {
+    let active = true;
+
     const syncFromStorage = () => {
       const loaded = loadCatalogProducts() as ExtendedProduct[];
       setProducts(loaded);
@@ -493,6 +495,15 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     if (loaded[0]) {
       loadProductIntoEditor(loaded[0], 'basic');
     }
+
+    void readCatalogFromIndexedDB().then((dbProducts) => {
+      if (!active || !Array.isArray(dbProducts) || dbProducts.length === 0) return;
+      const typedDbProducts = dbProducts as ExtendedProduct[];
+      setProducts(typedDbProducts);
+      if (typedDbProducts[0]) {
+        loadProductIntoEditor(typedDbProducts[0], 'basic');
+      }
+    });
 
     try {
       const savedRole = localStorage.getItem('spe_role_v1') as AuthRole | null;

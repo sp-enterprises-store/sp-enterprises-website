@@ -3,88 +3,138 @@
 import { INITIAL_SPE_PRODUCTS, SpeProduct } from '@/data/spe-catalog';
 
 const STORAGE_KEY = 'spestore_catalog_v1';
-const STORAGE_WARN_KEY = 'spestore_catalog_storage_warning_v1';
+const DB_NAME = 'spestore_catalog_db_v1';
+const STORE_NAME = 'catalog_store';
+const RECORD_KEY = 'products_list';
 
-function mergeWithInitialProducts(savedItems: SpeProduct[]): SpeProduct[] {
-  const byId = new Map<string, SpeProduct>();
+let memoryFallbackProducts: SpeProduct[] | null = null;
 
-  for (const item of savedItems) {
-    if (item && item.id) {
-      byId.set(item.id, item);
+function openCatalogDB(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !('indexedDB' in window)) {
+      resolve(null);
+      return;
     }
-  }
 
-  for (const initialItem of INITIAL_SPE_PRODUCTS) {
-    if (initialItem && initialItem.id && !byId.has(initialItem.id)) {
-      byId.set(initialItem.id, initialItem);
+    try {
+      const request = window.indexedDB.open(DB_NAME, 1);
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+
+      request.onsuccess = () => {
+        resolve(request.result);
+      };
+
+      request.onerror = () => {
+        resolve(null);
+      };
+    } catch {
+      resolve(null);
     }
-  }
-
-  return Array.from(byId.values());
+  });
 }
 
-function compactProductsForQuota(items: SpeProduct[]): SpeProduct[] {
-  return items.map((item) => {
-    const anyItem = item as SpeProduct & {
-      image?: string;
-      images?: string[];
-      gallery?: string[];
-    };
-    const nextItem = { ...anyItem };
+async function writeToIndexedDB(items: SpeProduct[]): Promise<void> {
+  const db = await openCatalogDB();
+  if (!db) return;
 
-    if (Array.isArray(nextItem.images)) {
-      nextItem.images = nextItem.images.filter(
-        (img) => typeof img === 'string' && !img.startsWith('data:image/')
-      );
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.put(items, RECORD_KEY);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve();
+      };
+    } catch {
+      db.close();
+      resolve();
     }
-    if (Array.isArray(nextItem.gallery)) {
-      nextItem.gallery = nextItem.gallery.filter(
-        (img) => typeof img === 'string' && !img.startsWith('data:image/')
-      );
-    }
-    if (typeof nextItem.image === 'string' && nextItem.image.startsWith('data:image/')) {
-      nextItem.image = '';
-    }
+  });
+}
 
-    return nextItem;
+export async function readCatalogFromIndexedDB(): Promise<SpeProduct[] | null> {
+  const db = await openCatalogDB();
+  if (!db) return null;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(RECORD_KEY);
+
+      req.onsuccess = () => {
+        const val = req.result;
+        db.close();
+        if (Array.isArray(val) && val.length > 0) {
+          resolve(val as SpeProduct[]);
+        } else {
+          resolve(null);
+        }
+      };
+
+      req.onerror = () => {
+        db.close();
+        resolve(null);
+      };
+    } catch {
+      db.close();
+      resolve(null);
+    }
   });
 }
 
 export function loadCatalogProducts(): SpeProduct[] {
   if (typeof window === 'undefined') return INITIAL_SPE_PRODUCTS;
+
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_SPE_PRODUCTS;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return mergeWithInitialProducts(parsed as SpeProduct[]);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        memoryFallbackProducts = parsed as SpeProduct[];
+        return parsed as SpeProduct[];
+      }
     }
-    return INITIAL_SPE_PRODUCTS;
   } catch {
-    return INITIAL_SPE_PRODUCTS;
+    // ignore localStorage read errors
   }
+
+  if (memoryFallbackProducts && memoryFallbackProducts.length > 0) {
+    return memoryFallbackProducts;
+  }
+
+  return INITIAL_SPE_PRODUCTS;
 }
 
 export function saveCatalogProducts(items: SpeProduct[]): void {
   if (typeof window === 'undefined') return;
+
+  memoryFallbackProducts = items;
+
+  // 1. Primary big storage: IndexedDB (handles large photos + edits reliably)
+  void writeToIndexedDB(items);
+
+  // 2. Fast sync mirror: localStorage (best-effort if within size quota)
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    window.localStorage.removeItem(STORAGE_WARN_KEY);
   } catch {
-    try {
-      const compacted = compactProductsForQuota(items);
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(compacted));
-      window.localStorage.setItem(
-        STORAGE_WARN_KEY,
-        'Browser storage (localStorage) bhar gaya tha, isliye heavy photos hata kar product/price save kiye gaye hain.'
-      );
-    } catch {
-      // storage completely unavailable
-    }
+    // If localStorage quota is full due to photos, IndexedDB still holds full data
   }
 }
 
 export function resetCatalogProducts(): SpeProduct[] {
+  memoryFallbackProducts = INITIAL_SPE_PRODUCTS;
   saveCatalogProducts(INITIAL_SPE_PRODUCTS);
   return INITIAL_SPE_PRODUCTS;
 }
