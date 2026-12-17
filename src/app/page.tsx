@@ -221,7 +221,7 @@ export default function HomePage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<ExtendedProduct | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-
+const ownerOtpTokenRef = useRef<string>('');
   // Auto-sliding Hero Featured Products
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [featuredOffset, setFeaturedOffset] = useState(0);
@@ -608,10 +608,15 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
         showToast('Super Admin Unlocked — spestore.com Catalog Studio');
       } else {
         fetch('/api/auth/send-otp', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: OWNER_EMAIL }),
-});
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: OWNER_EMAIL }),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.otpToken) ownerOtpTokenRef.current = d.otpToken;
+        })
+        .catch(() => {});
 setOtpPending(true);
 setOtpInput('');
 setLoginError(
