@@ -635,20 +635,43 @@ setLoginError(
     showToast(`Logged in as Seller (${cleanEmail})`);
   };
 
-  const handleVerifyOwnerOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otpInput.trim() === generatedOtp) {
-      setRole('SUPER_ADMIN');
-      setActiveAccountEmail(OWNER_EMAIL);
-      setOtpPending(false);
-      setLoginError('');
-      localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
-      localStorage.setItem('spe_role_email_v1', OWNER_EMAIL);
-      if (products[0]) loadProductIntoEditor(products[0], 'basic');
-      showToast('OTP Verified — Super Admin Active');
-    } else {
-      setLoginError('Invalid OTP. Please verify the OTP sent to +91 8290974829.');
+  const handleVerifyOwnerOtp = async (e: React.FormEvent) => {
+  e.preventDefault();
+  const cleanOtp = otpInput.trim();
+  if (!cleanOtp) {
+    setLoginError('Please enter the 6-digit OTP.');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: OWNER_EMAIL,
+        otp: cleanOtp,
+        token: ownerOtpTokenRef.current,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data?.verified) {
+      setLoginError(data?.error || 'Invalid OTP. Please check your email and try again.');
+      return;
     }
+
+    setRole('SUPER_ADMIN');
+    setActiveAccountEmail(OWNER_EMAIL);
+    setOtpPending(false);
+    setOtpInput('');
+    setLoginError('');
+    localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
+    localStorage.setItem('spe_role_email_v1', OWNER_EMAIL);
+    if (products[0]) loadProductIntoEditor(products[0], 'basic');
+    showToast('OTP Verified – Super Admin Active');
+  } catch {
+    setLoginError('Could not verify OTP. Please try again.');
+  }
   };
 
   const handleLogout = () => {
