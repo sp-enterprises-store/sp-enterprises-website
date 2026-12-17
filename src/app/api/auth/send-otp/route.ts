@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 
+export const dynamic = 'force-dynamic';
+
 const SECRET =
   process.env.JWT_SECRET ||
   process.env.RESEND_API_KEY ||
@@ -11,7 +13,7 @@ function signOtpToken(email: string, otp: string) {
     JSON.stringify({
       email: String(email || '').trim().toLowerCase(),
       otp,
-      exp: Date.now() + 10 * 60 * 1000, // 10 minutes
+      exp: Date.now() + 10 * 60 * 1000,
     })
   ).toString('base64url');
 
@@ -27,6 +29,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email || '').trim().toLowerCase();
+    const apiKey = String(process.env.RESEND_API_KEY || '').trim();
 
     if (!email) {
       return NextResponse.json(
@@ -35,9 +38,9 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!process.env.RESEND_API_KEY) {
+    if (!apiKey) {
       return NextResponse.json(
-        { error: 'RESEND_API_KEY is missing in environment' },
+        { error: 'RESEND_API_KEY is missing' },
         { status: 500 }
       );
     }
@@ -47,7 +50,7 @@ export async function POST(req: Request) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -55,16 +58,18 @@ export async function POST(req: Request) {
         to: [email],
         subject: 'Your spestore.com Login OTP',
         text: `Your spestore.com verification OTP is: ${otp}\nDo not share this code with anyone.`,
+        html: `<p>Your <strong>spestore.com</strong> verification OTP is: <strong>${otp}</strong></p><p>Do not share this code with anyone.</p>`,
       }),
     });
 
+    const data = await res.json().catch(() => ({}));
+
     if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      console.error('Resend error:', res.status, errData);
       return NextResponse.json(
         {
-          error: errData?.message || 'Email send failed',
+          error: data?.message || 'Email send failed',
           status: res.status,
+          details: data,
         },
         { status: 500 }
       );
@@ -72,11 +77,16 @@ export async function POST(req: Request) {
 
     const otpToken = signOtpToken(email, otp);
 
-    return NextResponse.json({ success: true, otpToken });
+    return NextResponse.json({
+      success: true,
+      otpToken,
+      emailId: data?.id || null,
+    });
   } catch (err) {
-    console.error('send-otp unexpected error:', err);
     return NextResponse.json(
-      { error: 'Failed to send OTP' },
+      {
+        error: err instanceof Error ? err.message : 'Failed to send OTP',
+      },
       { status: 500 }
     );
   }
