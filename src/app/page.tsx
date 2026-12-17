@@ -569,8 +569,39 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   };
 
   const updateAndPersistProducts = (nextList: ExtendedProduct[]) => {
+    const prevList = products;
     setProducts(nextList);
     saveCatalogProducts(nextList);
+
+    const prevMap = new Map(prevList.map((item) => [String(item.id), item]));
+    nextList.forEach((item) => {
+      const oldItem = prevMap.get(String(item.id));
+      const changed = !oldItem || JSON.stringify(oldItem) !== JSON.stringify(item);
+      if (!changed) return;
+
+      const payload = {
+        id: item.id,
+        title: item.title || item.name,
+        description: item.description || '',
+        brand: item.brand || 'SP Verified',
+        images: Array.isArray(item.images) && item.images.length > 0
+          ? item.images
+          : item.image
+            ? [item.image]
+            : [],
+        retailPrice: Number(item.retailPrice ?? item.price ?? 0),
+        compareAtPrice: item.compareAtPrice ? Number(item.compareAtPrice) : null,
+        stock: Number(item.stock ?? 100),
+        moq: Number(item.moq ?? 1),
+        isActive: item.isActive ?? true,
+      };
+
+      void fetch('/api/products', {
+        method: oldItem ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    });
   };
 
   const persistCart = (nextCart: CartEntry[]) => {
