@@ -594,38 +594,53 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = loginEmail.trim().toLowerCase();
-    if (!cleanEmail || !loginPass.trim()) {
+    const cleanPass = loginPass.trim();
+
+    if (!cleanEmail || !cleanPass) {
       setLoginError('Please enter Email and Password.');
       return;
     }
 
-    if (cleanEmail === OWNER_EMAIL.toLowerCase()) {
-      if (loginPass === OWNER_PASS) {
-        setRole('SUPER_ADMIN');
-        setActiveAccountEmail(OWNER_EMAIL);
-        setLoginError('');
-        setOtpPending(false);
-        localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
-        localStorage.setItem('spe_role_email_v1', OWNER_EMAIL);
-        if (products[0]) loadProductIntoEditor(products[0], 'basic');
-        showToast('Super Admin Unlocked — spestore.com Catalog Studio');
-     } else {
-        setOtpPending(false);
-        setOtpInput('');
-        setLoginError(
-          'Password galat hai. Naya password set karne ke liye Forgot Password par click karein.'
-        );
+    let expectedEmail = OWNER_EMAIL.toLowerCase();
+    let expectedPass = OWNER_PASS;
+
+    try {
+      const savedEmail = window.localStorage.getItem('spe_custom_email_v1');
+      const savedPass = window.localStorage.getItem('spe_custom_password_v1');
+      if (savedEmail && savedEmail.trim()) {
+        expectedEmail = savedEmail.trim().toLowerCase();
       }
+      if (savedPass && savedPass.trim()) {
+        expectedPass = savedPass.trim();
+      }
+    } catch {
+      // fallback to defaults if localStorage is blocked
+    }
+
+    if (cleanEmail === expectedEmail && cleanPass === expectedPass) {
+      setRole('SUPER_ADMIN');
+      setActiveAccountEmail(cleanEmail);
+      setLoginError('');
+      setLoginPass('');
+      setForgotOpen(false);
+      setResetMessage('');
+      setOtpPending(false);
+      try {
+        window.localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
+        window.localStorage.setItem('spe_role_email_v1', cleanEmail);
+      } catch {
+        // ignore storage write errors
+      }
+      if (products[0]) loadProductIntoEditor(products[0], 'basic');
+      showToast('Super Admin Unlocked – spestore.com Catalog Studio');
       return;
     }
 
-    setRole('SELLER');
-    setActiveAccountEmail(cleanEmail);
-    setLoginError('');
     setOtpPending(false);
-    localStorage.setItem('spe_role_v1', 'SELLER');
-    localStorage.setItem('spe_role_email_v1', cleanEmail);
-    showToast(`Logged in as Seller (${cleanEmail})`);
+    setOtpInput('');
+    setLoginError(
+      'Password galat hai. Naya password set karne ke liye Forgot Password par click karein.'
+    );
   };
 
   const handleForgotPasswordSubmit = (e: React.FormEvent) => {
