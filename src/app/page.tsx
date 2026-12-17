@@ -226,7 +226,10 @@ const ownerOtpTokenRef = useRef<string>('');
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [featuredOffset, setFeaturedOffset] = useState(0);
   const [reviewStartIdx, setReviewStartIdx] = useState(0);
-
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
   const [showScrollUpBar, setShowScrollUpBar] = useState(false);
   const lastScrollYRef = useRef(0);
 
@@ -606,22 +609,12 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
         localStorage.setItem('spe_role_email_v1', OWNER_EMAIL);
         if (products[0]) loadProductIntoEditor(products[0], 'basic');
         showToast('Super Admin Unlocked — spestore.com Catalog Studio');
-      } else {
-        fetch('/api/auth/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: OWNER_EMAIL }),
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.otpToken) ownerOtpTokenRef.current = d.otpToken;
-        })
-        .catch(() => {});
-setOtpPending(true);
-setOtpInput('');
-setLoginError(
-  `Wrong password for Owner Account! Verification OTP sent to ${OWNER_EMAIL}.`
-);
+     } else {
+        setOtpPending(false);
+        setOtpInput('');
+        setLoginError(
+          'Password galat hai. Naya password set karne ke liye Forgot Password par click karein.'
+        );
       }
       return;
     }
@@ -635,43 +628,32 @@ setLoginError(
     showToast(`Logged in as Seller (${cleanEmail})`);
   };
 
-  const handleVerifyOwnerOtp = async (e: React.FormEvent) => {
-  e.preventDefault();
-  const cleanOtp = otpInput.trim();
-  if (!cleanOtp) {
-    setLoginError('Please enter the 6-digit OTP.');
-    return;
-  }
+  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetEmail = (resetEmail || loginEmail || OWNER_EMAIL)
+      .trim()
+      .toLowerCase();
+    const cleanNewPass = newPassword.trim();
 
-  try {
-    const res = await fetch('/api/auth/verify-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: OWNER_EMAIL,
-        otp: cleanOtp,
-        token: ownerOtpTokenRef.current,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok || !data?.verified) {
-      setLoginError(data?.error || 'Invalid OTP. Please check your email and try again.');
+    if (!targetEmail || !cleanNewPass) {
+      setResetMessage('Email aur naya password dono daalein.');
       return;
     }
 
+    localStorage.setItem('spe_custom_password_v1', cleanNewPass);
+    localStorage.setItem('spe_custom_email_v1', targetEmail);
+
     setRole('SUPER_ADMIN');
-    setActiveAccountEmail(OWNER_EMAIL);
-    setOtpPending(false);
-    setOtpInput('');
+    setActiveAccountEmail(targetEmail);
     setLoginError('');
+    setOtpPending(false);
+    setForgotOpen(false);
+    setNewPassword('');
+    setResetMessage('Naya password save ho gaya aur login ho gaya!');
     localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
-    localStorage.setItem('spe_role_email_v1', OWNER_EMAIL);
+    localStorage.setItem('spe_role_email_v1', targetEmail);
     if (products[0]) loadProductIntoEditor(products[0], 'basic');
-    showToast('OTP Verified – Super Admin Active');
-  } catch {
-    setLoginError('Could not verify OTP. Please try again.');
-  }
+    showToast('Password Updated & Super Admin Unlocked');
   };
 
   const handleLogout = () => {
@@ -2919,10 +2901,27 @@ setLoginError(
                     </div>
 
                     {loginError && (
-                      <p className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-sm">
-                        {loginError}
-                      </p>
-                    )}
+        <div className="mt-2 space-y-1.5">
+          <p className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-sm px-2.5 py-1.5">
+            {loginError}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setResetEmail(loginEmail || OWNER_EMAIL);
+              setResetMessage('');
+              setForgotOpen((prev) => !prev);
+            }}
+            className="text-xs underline text-amber-300 hover:text-amber-200"
+          >
+            Forgot Password
+          </button>
+        </div>
+      )}
+
+      {resetMessage && (
+        <p className="mt-2 text-xs text-emerald-400">{resetMessage}</p>
+      )}
 
                     <button
                       type="submit"
@@ -2931,45 +2930,32 @@ setLoginError(
                       Sign In
                     </button>
                   </form>
-
-                  {otpPending && (
-                    <form
-                      onSubmit={handleVerifyOwnerOtp}
-                      className="bg-[#FFFBEB] border border-[#F59E0B] rounded-sm p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#92400E] flex items-center gap-1.5">
-                          <KeyRound className="w-4 h-4" /> Security OTP ({PHONE_DISPLAY})
-                        </span>
-                        <a
-                          href={buildWhatsAppUrl(
-                            `spestore.com Security Alert: Wrong password attempt on ${OWNER_EMAIL}. OTP: ${generatedOtp}`
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[11px] font-extrabold bg-[#25D366] text-[#0B1626] px-2.5 py-1 rounded-sm"
-                        >
-                          Send OTP to {PHONE_DISPLAY}
-                        </a>
-                      </div>
-
-                      <input
-                        type="text"
-                        maxLength={6}
-                        value={otpInput}
-                        onChange={(e) => setOtpInput(e.target.value)}
-                        placeholder="Enter 6-digit OTP"
-                        className="w-full px-3 py-2 text-sm border border-[#D5D9D9] rounded-sm bg-white font-mono tracking-widest"
-                      />
-
-                      <button
-                        type="submit"
-                        className="w-full py-2 bg-[#FFD814] hover:bg-[#F7CA00] text-[#0F1111] font-extrabold text-xs sm:text-sm rounded-sm border border-[#FCD200]"
-                      >
-                        Verify OTP &amp; Unlock Full Control
-                      </button>
-                    </form>
-                  )}
+                  
+                  {forgotOpen && (
+        <div className="mt-3 p-3 rounded border border-white/15 bg-black/80 space-y-2">
+          <input
+            type="email"
+            value={resetEmail}
+            onChange={(e) => setResetEmail(e.target.value)}
+            placeholder="Email"
+            className="w-full px-2.5 py-1.5 text-xs bg-black border border-white/20 rounded text-white"
+          />
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Naya password likhein"
+            className="w-full px-2.5 py-1.5 text-xs bg-black border border-white/20 rounded text-white"
+          />
+          <button
+            type="button"
+            onClick={handleForgotPasswordSubmit}
+            className="w-full py-1.5 text-xs font-medium bg-white text-black rounded"
+          >
+            Save New Password & Login
+          </button>
+        </div>
+      )}
                 </div>
               ) : role === 'SELLER' ? (
                 <div className="space-y-4">
