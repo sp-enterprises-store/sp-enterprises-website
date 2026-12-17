@@ -607,13 +607,16 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
         if (products[0]) loadProductIntoEditor(products[0], 'basic');
         showToast('Super Admin Unlocked — spestore.com Catalog Studio');
       } else {
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        setGeneratedOtp(code);
-        setOtpPending(true);
-        setOtpInput('');
-        setLoginError(
-          `Wrong password for Owner Account! Security OTP (${code}) generated for ${PHONE_DISPLAY}.`
-        );
+        fetch('/api/auth/send-otp', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: OWNER_EMAIL }),
+});
+setOtpPending(true);
+setOtpInput('');
+setLoginError(
+  `Wrong password for Owner Account! Verification OTP sent to ${OWNER_EMAIL}.`
+);
       }
       return;
     }
