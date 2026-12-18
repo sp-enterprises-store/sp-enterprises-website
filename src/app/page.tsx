@@ -67,6 +67,7 @@ type ExtendedProduct = SpeProduct & {
   productionCapacity?: string;
   deliveryTime?: string;
   brochureName?: string;
+  descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>;
 };
 
 type CustomerReviewCard = {
@@ -429,7 +430,12 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [formDescription, setFormDescription] = useState('');
   const [formFeaturesText, setFormFeaturesText] = useState('');
   const [formSpecRows, setFormSpecRows] = useState<SpecRow[]>([]);
-
+  const [formDescBlocks, setFormDescBlocks] = useState<
+  Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>
+>([]);
+const [newDescBlocks, setNewDescBlocks] = useState<
+  Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>
+>([]);
   // Create New Product States
   const [newTitle, setNewTitle] = useState('');
   const [newModel, setNewModel] = useState('');
@@ -471,6 +477,7 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     setFormVideosList(item.videos || []);
     setFormBrochureName(item.brochureName || '');
     setFormDescription(item.description);
+    setFormDescBlocks(Array.isArray(item.descriptionBlocks) ? item.descriptionBlocks : []);
     setFormFeaturesText(item.features.join('\n'));
     const rows = Object.entries(item.specs).map(([k, v], idx) => ({
       id: `sr-${item.id}-${idx}`,
@@ -794,6 +801,7 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
         videos: formVideosList,
         brochureName: formBrochureName.trim(),
         description: formDescription.trim() || p.description,
+        descriptionBlocks: formDescBlocks,
         features: parsedFeatures.length > 0 ? parsedFeatures : p.features,
         specs: Object.keys(nextSpecs).length > 0 ? nextSpecs : p.specs,
       };
@@ -869,6 +877,7 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
               'Delivery Time': newDeliveryTime || '4–10 Days (Across India Only)',
             },
       reviews: [],
+      descriptionBlocks: newDescBlocks,
     };
 
     updateAndPersistProducts([created, ...products]);
@@ -3267,7 +3276,89 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
                                 placeholder="Uses, Details, Benefits, compatibility, etc..."
                                 className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm bg-white"
                               />
-                            </div>
+                            </div>  
+                            <div className="mt-2 space-y-2 border border-gray-200 rounded-sm p-2.5 bg-gray-50">
+  <div className="flex flex-wrap gap-2">
+    <button
+      type="button"
+      onClick={() =>
+        setNewDescBlocks((prev) => [
+          ...prev,
+          { id: `txt-${Date.now()}-${prev.length}`, type: 'text', content: '' },
+        ])
+      }
+      className="px-2.5 py-1 text-xs font-semibold bg-black text-white rounded-sm"
+    >
+      + Add Text Block
+    </button>
+    <button
+      type="button"
+      onClick={() =>
+        setNewDescBlocks((prev) => [
+          ...prev,
+          { id: `img-${Date.now()}-${prev.length}`, type: 'image', content: '', caption: '' },
+        ])
+      }
+      className="px-2.5 py-1 text-xs font-semibold bg-[#0066CC] text-white rounded-sm"
+    >
+      + Add Photo Block
+    </button>
+  </div>
+
+  {newDescBlocks.map((block, idx) => (
+    <div key={block.id} className="p-2 bg-white border border-gray-200 rounded-sm space-y-1.5">
+      <div className="flex items-center justify-between text-[11px] font-bold text-gray-600">
+        <span>{block.type === 'text' ? `Text Block #${idx + 1}` : `Photo Block #${idx + 1}`}</span>
+        <button
+          type="button"
+          onClick={() => setNewDescBlocks((prev) => prev.filter((b) => b.id !== block.id))}
+          className="text-red-600"
+        >
+          Remove
+        </button>
+      </div>
+
+      {block.type === 'text' ? (
+        <textarea
+          rows={3}
+          value={block.content}
+          onChange={(e) =>
+            setNewDescBlocks((prev) =>
+              prev.map((b) => (b.id === block.id ? { ...b, content: e.target.value } : b))
+            )
+          }
+          placeholder="Yahan alag text likhein..."
+          className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+        />
+      ) : (
+        <div className="space-y-1.5">
+          <input
+            type="text"
+            value={block.content}
+            onChange={(e) =>
+              setNewDescBlocks((prev) =>
+                prev.map((b) => (b.id === block.id ? { ...b, content: e.target.value } : b))
+              )
+            }
+            placeholder="Photo URL ya upload link paste karein..."
+            className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+          />
+          <input
+            type="text"
+            value={block.caption || ''}
+            onChange={(e) =>
+              setNewDescBlocks((prev) =>
+                prev.map((b) => (b.id === block.id ? { ...b, caption: e.target.value } : b))
+              )
+            }
+            placeholder="Optional caption..."
+            className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+          />
+        </div>
+      )}
+    </div>
+  ))}
+</div>
                           </div>
                         </div>
 
@@ -3594,7 +3685,7 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
                                   />
                                 </div>
                               </div>
-
+                                
                               <div>
                                 <div className="flex items-center justify-between text-xs font-bold mb-1">
                                   <span>Product/Service Description</span>
@@ -3610,6 +3701,88 @@ const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
                                   className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm bg-white"
                                 />
                               </div>
+                              <div className="mt-2 space-y-2 border border-gray-200 rounded-sm p-2.5 bg-gray-50">
+  <div className="flex flex-wrap gap-2">
+    <button
+      type="button"
+      onClick={() =>
+        setFormDescBlocks((prev) => [
+          ...prev,
+          { id: `txt-${Date.now()}-${prev.length}`, type: 'text', content: '' },
+        ])
+      }
+      className="px-2.5 py-1 text-xs font-semibold bg-black text-white rounded-sm"
+    >
+      + Add Text Block
+    </button>
+    <button
+      type="button"
+      onClick={() =>
+        setFormDescBlocks((prev) => [
+          ...prev,
+          { id: `img-${Date.now()}-${prev.length}`, type: 'image', content: '', caption: '' },
+        ])
+      }
+      className="px-2.5 py-1 text-xs font-semibold bg-[#0066CC] text-white rounded-sm"
+    >
+      + Add Photo Block
+    </button>
+  </div>
+
+  {formDescBlocks.map((block, idx) => (
+    <div key={block.id} className="p-2 bg-white border border-gray-200 rounded-sm space-y-1.5">
+      <div className="flex items-center justify-between text-[11px] font-bold text-gray-600">
+        <span>{block.type === 'text' ? `Text Block #${idx + 1}` : `Photo Block #${idx + 1}`}</span>
+        <button
+          type="button"
+          onClick={() => setFormDescBlocks((prev) => prev.filter((b) => b.id !== block.id))}
+          className="text-red-600"
+        >
+          Remove
+        </button>
+      </div>
+
+      {block.type === 'text' ? (
+        <textarea
+          rows={3}
+          value={block.content}
+          onChange={(e) =>
+            setFormDescBlocks((prev) =>
+              prev.map((b) => (b.id === block.id ? { ...b, content: e.target.value } : b))
+            )
+          }
+          placeholder="Yahan alag text likhein..."
+          className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+        />
+      ) : (
+        <div className="space-y-1.5">
+          <input
+            type="text"
+            value={block.content}
+            onChange={(e) =>
+              setFormDescBlocks((prev) =>
+                prev.map((b) => (b.id === block.id ? { ...b, content: e.target.value } : b))
+              )
+            }
+            placeholder="Photo URL ya upload link paste karein..."
+            className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+          />
+          <input
+            type="text"
+            value={block.caption || ''}
+            onChange={(e) =>
+              setFormDescBlocks((prev) =>
+                prev.map((b) => (b.id === block.id ? { ...b, caption: e.target.value } : b))
+              )
+            }
+            placeholder="Optional caption..."
+            className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-sm"
+          />
+        </div>
+      )}
+    </div>
+  ))}
+</div>
                             </div>
                           </div>
                         ) : (

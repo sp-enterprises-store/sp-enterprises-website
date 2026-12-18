@@ -41,7 +41,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
   const cleanParam = decodeURIComponent(slugOrId || '').trim().toLowerCase();
 
   const [allProducts, setAllProducts] = useState<SpeProduct[]>([]);
-  const [product, setProduct] = useState<SpeProduct | null>(null);
+  const [product, setProduct] = useState<(SpeProduct & { descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }> }) | null>(null);
   const [activeMedia, setActiveMedia] = useState<{ type: 'image' | 'video'; url: string }>({
     type: 'image',
     url: '',
@@ -395,9 +395,32 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
                 <h2 className="text-lg font-extrabold text-[#0F172A]">
                   {product.title} — Product Details
                 </h2>
-                <p className="text-sm text-gray-700 leading-relaxed">
-                  {product.description}
-                </p>
+                {Array.isArray(product.descriptionBlocks) && product.descriptionBlocks.length > 0 ? (
+        <div className="space-y-4 pt-1">
+          {product.descriptionBlocks.map((block) =>
+            block.type === 'image' ? (
+              <figure key={block.id} className="space-y-1.5">
+                <img
+                  src={block.content}
+                  alt={block.caption || product.title}
+                  className="w-full rounded-lg object-cover border border-gray-200"
+                />
+                {block.caption && (
+                  <figcaption className="text-xs text-gray-500">{block.caption}</figcaption>
+                )}
+              </figure>
+            ) : (
+              <p key={block.id} className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                {block.content}
+              </p>
+            )
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+          {product.description}
+        </p>
+      )}
               </div>
 
               {showcaseList.length > 0 && (
