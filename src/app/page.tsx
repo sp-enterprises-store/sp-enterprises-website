@@ -623,85 +623,58 @@ const [newDescBlocks, setNewDescBlocks] = useState<
     persistCart(cart.filter((c) => c.product.id !== productId));
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = loginEmail.trim().toLowerCase();
-    const cleanPass = loginPass.trim();
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  const cleanEmail = loginEmail.trim().toLowerCase();
+  const cleanPass = loginPass.trim();
 
-    if (!cleanEmail || !cleanPass) {
-      setLoginError('Please enter Email and Password.');
-      return;
-    }
+  if (!cleanEmail || !cleanPass) {
+    setLoginError('Please enter Email and Password.');
+    return;
+  }
 
-    let expectedEmail = OWNER_EMAIL.toLowerCase();
-    let expectedPass = OWNER_PASS;
+  setLoginError('');
 
-    try {
-      const savedEmail = window.localStorage.getItem('spe_custom_email_v1');
-      const savedPass = window.localStorage.getItem('spe_custom_password_v1');
-      if (savedEmail && savedEmail.trim()) {
-        expectedEmail = savedEmail.trim().toLowerCase();
-      }
-      if (savedPass && savedPass.trim()) {
-        expectedPass = savedPass.trim();
-      }
-    } catch {
-      // fallback to defaults if localStorage is blocked
-    }
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail, password: cleanPass }),
+    });
+    const data = await res.json();
 
-    if (cleanEmail === expectedEmail && cleanPass === expectedPass) {
+    if (res.ok && data?.ok && data?.role === 'SUPER_ADMIN') {
       setRole('SUPER_ADMIN');
-      setActiveAccountEmail(cleanEmail);
-      setLoginError('');
+      setActiveAccountEmail(data.email);
       setLoginPass('');
-      setForgotOpen(false);
-      setResetMessage('');
-      setOtpPending(false);
       try {
         window.localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
-        window.localStorage.setItem('spe_role_email_v1', cleanEmail);
+        window.localStorage.setItem('spe_role_email_v1', data.email);
       } catch {
         // ignore storage write errors
       }
       if (products[0]) loadProductIntoEditor(products[0], 'basic');
-      showToast('Super Admin Unlocked – spestore.com Catalog Studio');
+      showToast('Super Admin Unlocked — spestore.com Catalog Studio');
+      return;
+    }
+
+    if (data?.action === 'REGISTER') {
+      setLoginError('Yeh admin ID nahi hai. Kripya register karein.');
       return;
     }
 
     setOtpPending(false);
     setOtpInput('');
-    setLoginError(
-      'Password galat hai. Naya password set karne ke liye Forgot Password par click karein.'
-    );
-  };
+    setLoginError(data?.error || 'Password galat hai.');
+  } catch {
+    setLoginError('Login service unavailable. Try again.');
+  }
+};
 
-  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetEmail = (resetEmail || loginEmail || OWNER_EMAIL)
-      .trim()
-      .toLowerCase();
-    const cleanNewPass = newPassword.trim();
-
-    if (!targetEmail || !cleanNewPass) {
-      setResetMessage('Email aur naya password dono daalein.');
-      return;
-    }
-
-    localStorage.setItem('spe_custom_password_v1', cleanNewPass);
-    localStorage.setItem('spe_custom_email_v1', targetEmail);
-
-    setRole('SUPER_ADMIN');
-    setActiveAccountEmail(targetEmail);
-    setLoginError('');
-    setOtpPending(false);
-    setForgotOpen(false);
-    setNewPassword('');
-    setResetMessage('Naya password save ho gaya aur login ho gaya!');
-    localStorage.setItem('spe_role_v1', 'SUPER_ADMIN');
-    localStorage.setItem('spe_role_email_v1', targetEmail);
-    if (products[0]) loadProductIntoEditor(products[0], 'basic');
-    showToast('Password Updated & Super Admin Unlocked');
-  };
+const handleForgotPasswordSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
+  setResetMessage('OTP verification abhi setup ho raha hai. Bina OTP password reset band hai.');
+};
 
   const handleLogout = () => {
     setRole('NONE');
