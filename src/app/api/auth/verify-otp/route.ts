@@ -1,8 +1,19 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 
+export const dynamic = 'force-dynamic';
+
 const SECRET =
-  process.env.JWT_SECRET || process.env.RESEND_API_KEY || 'spestore-dev-secret';
+  process.env.JWT_SECRET ||
+  process.env.ADMIN_PASSWORD ||
+  'spestore-dev-secret';
+
+function hashOtp(email: string, otp: string, exp: number) {
+  return crypto
+    .createHash('sha256')
+    .update(`${email}:${otp}:${exp}`)
+    .digest('hex');
+}
 
 function verifyOtpToken(token: string) {
   const parts = String(token || '').split('.');
@@ -22,7 +33,8 @@ function verifyOtpToken(token: string) {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!data?.exp || Date.now() > Number(data.exp)) return null;
-    return data as { email: string; otp: string; exp: number };
+    if (!data?.email || !data?.otpHash) return null;
+    return data as { email: string; otpHash: string; exp: number };
   } catch {
     return null;
   }
@@ -31,6 +43,16 @@ function verifyOtpToken(token: string) {
 export async function POST(req: Request) {
   try {
     const { email, otp, otpToken } = await req.json();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanOtp = String(otp || '').trim();
+
+    if (!cleanEmail || !cleanOtp || !otpToken) {
+      return NextResponse.json(
+        { verified: false, message: 'Email, OTP, and token are required.' },
+        { status: 400 }
+      );
+    }
+
     const decoded = verifyOtpToken(otpToken);
 
     if (!decoded) {
@@ -40,9 +62,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const emailMatches =
-      String(email || '').trim().toLowerCase() === decoded.email;
-    const otpMatches = String(otp || '').trim() === String(decoded.otp).trim();
+    const emailMatches = cleanEmail === decoded.email;
+    const expectedHash = hashOtp(cleanEmail, cleanOtp, Number(decoded.exp));
+    const otpMatches =
+      expectedHash.length === decoded.otpHash.length &&
+      crypto.timingSafeEqual(
+        Buffer.from(expectedHash),
+        Buffer.from(decoded.otpHash)
+      );
 
     if (!emailMatches || !otpMatches) {
       return NextResponse.json(
