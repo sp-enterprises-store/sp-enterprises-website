@@ -231,6 +231,78 @@ const ownerOtpTokenRef = useRef<string>('');
   const [resetEmail, setResetEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetMessage, setResetMessage] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+const [resetOtpToken, setResetOtpToken] = useState('');
+const [resetOtpVerified, setResetOtpVerified] = useState(false);
+const [resetOtpSending, setResetOtpSending] = useState(false);
+const [resetOtpVerifying, setResetOtpVerifying] = useState(false);
+
+const handleSendResetOtp = async () => {
+  const targetEmail = (resetEmail || loginEmail || '').trim().toLowerCase();
+  if (!targetEmail) {
+    setResetMessage('Please enter your email address first.');
+    return;
+  }
+  setResetOtpSending(true);
+  setResetOtpVerified(false);
+  setResetOtpToken('');
+  setResetMessage('');
+  try {
+    const res = await fetch('/api/auth/send-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: targetEmail, purpose: 'RESET_PASSWORD' }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.otpToken) {
+      setResetOtpToken(data.otpToken);
+      setResetMessage('OTP sent to your email. Check Inbox and Spam.');
+    } else {
+      setResetMessage(data?.error || 'Could not send OTP.');
+    }
+  } catch {
+    setResetMessage('OTP service unavailable.');
+  } finally {
+    setResetOtpSending(false);
+  }
+};
+
+const handleVerifyResetOtp = async () => {
+  const targetEmail = (resetEmail || loginEmail || '').trim().toLowerCase();
+  if (!resetOtpToken) {
+    setResetMessage('Please request an OTP first.');
+    return;
+  }
+  if (!resetOtp.trim()) {
+    setResetMessage('Please enter the 6-digit OTP.');
+    return;
+  }
+  setResetOtpVerifying(true);
+  try {
+    const res = await fetch('/api/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: targetEmail,
+        otp: resetOtp.trim(),
+        otpToken: resetOtpToken,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.verified) {
+      setResetOtpVerified(true);
+      setResetMessage('OTP verified. Enter your new password below.');
+    } else {
+      setResetOtpVerified(false);
+      setResetMessage(data?.message || data?.error || 'Incorrect OTP.');
+    }
+  } catch {
+    setResetOtpVerified(false);
+    setResetMessage('Could not verify OTP.');
+  } finally {
+    setResetOtpVerifying(false);
+  }
+};
   const [showScrollUpBar, setShowScrollUpBar] = useState(false);
   const lastScrollYRef = useRef(0);
 
