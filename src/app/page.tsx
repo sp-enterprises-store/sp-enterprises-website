@@ -2940,7 +2940,47 @@ const handleForgotPasswordSubmit = (e: React.FormEvent) => {
           </button>
         </div>
       )}
+       {forgotOpen && (
+  <div className="mt-2 space-y-2 rounded border border-neutral-700 bg-neutral-900 p-3">
+    <div className="flex gap-2">
+      <input
+        type="email"
+        value={resetEmail}
+        onChange={(e) => setResetEmail(e.target.value)}
+        placeholder="Enter account email"
+        className="w-full rounded border border-neutral-700 bg-black px-2.5 py-1.5 text-xs text-white"
+      />
+      <button
+        type="button"
+        onClick={handleSendResetOtp}
+        disabled={resetOtpSending}
+        className="shrink-0 rounded bg-amber-500 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-50"
+      >
+        {resetOtpSending ? 'Sending...' : 'Send OTP'}
+      </button>
+    </div>
 
+    <div className="flex gap-2">
+      <input
+        type="text"
+        inputMode="numeric"
+        maxLength={6}
+        value={resetOtp}
+        onChange={(e) => setResetOtp(e.target.value)}
+        placeholder="Enter 6-digit OTP"
+        className="w-full rounded border border-neutral-700 bg-black px-2.5 py-1.5 text-xs text-white"
+      />
+      <button
+        type="button"
+        onClick={handleVerifyResetOtp}
+        disabled={resetOtpVerifying || !resetOtpToken}
+        className="shrink-0 rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-50"
+      >
+        {resetOtpVerifying ? 'Verifying...' : 'Verify OTP'}
+      </button>
+    </div>
+  </div>
+)}
       {resetMessage && (
         <p className="mt-2 text-xs text-emerald-400">{resetMessage}</p>
       )}
