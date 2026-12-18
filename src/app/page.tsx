@@ -731,7 +731,7 @@ const [newDescBlocks, setNewDescBlocks] = useState<
     }
 
     if (data?.action === 'REGISTER') {
-      setLoginError('Yeh admin ID nahi hai. Kripya register karein.');
+      setLoginError("This is not an admin ID. Please register first.");
       return;
     }
 
@@ -745,7 +745,7 @@ const [newDescBlocks, setNewDescBlocks] = useState<
 
 const handleForgotPasswordSubmit = (e: React.FormEvent) => {
   e.preventDefault();
-  setResetMessage('OTP verification abhi setup ho raha hai. Bina OTP password reset band hai.');
+  setResetMessage("OTP verification is not ready yet. Password reset is disabled without OTP.");
 };
 
   const handleLogout = () => {
