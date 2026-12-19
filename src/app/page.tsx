@@ -549,7 +549,26 @@ const [newDescBlocks, setNewDescBlocks] = useState<
     setFormVideosList(item.videos || []);
     setFormBrochureName(item.brochureName || '');
     setFormDescription(item.description);
-    setFormDescBlocks(Array.isArray(item.descriptionBlocks) ? item.descriptionBlocks : []);
+   setFormDescBlocks(
+        Array.isArray(item.descriptionBlocks) && item.descriptionBlocks.length > 0
+          ? item.descriptionBlocks
+          : [
+              ...(item.description
+                ? [{ id: 'desc-' + item.id, type: 'text' as const, content: item.description }]
+                : []),
+              ...(Array.isArray(item.gallery) && item.gallery.length > 0
+                ? item.gallery
+                : item.image
+                  ? [item.image]
+                  : []
+              ).map((url, idx) => ({
+                id: 'img-' + item.id + '-' + idx,
+                type: 'image' as const,
+                content: url,
+                caption: '',
+              })),
+            ]
+      );
     setFormFeaturesText(item.features.join('\n'));
     const rows = Object.entries(item.specs).map(([k, v], idx) => ({
       id: `sr-${item.id}-${idx}`,
