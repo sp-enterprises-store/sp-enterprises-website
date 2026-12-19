@@ -41,7 +41,14 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
   const cleanParam = decodeURIComponent(slugOrId || '').trim().toLowerCase();
 
   const [allProducts, setAllProducts] = useState<SpeProduct[]>([]);
-  const [product, setProduct] = useState<(SpeProduct & { descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }> }) | null>(null);
+ const [product, setProduct] = useState<
+  (SpeProduct & {
+    descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>;
+    variantLabel?: string;
+    variants?: Array<{ name: string; price: number; mrp?: number }>;
+  }) 
+  | null
+>(null);
   const [activeMedia, setActiveMedia] = useState<{ type: 'image' | 'video'; url: string }>({
     type: 'image',
     url: '',
