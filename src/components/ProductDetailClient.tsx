@@ -423,22 +423,26 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
       )}
               </div>
 
-              {showcaseList.length > 0 && (
-                <div className="space-y-6">
-                  {showcaseList.map((imgUrl, idx) => (
-                    <div
-                      key={`${imgUrl.slice(0, 25)}-${idx}`}
-                      className="w-full rounded-sm overflow-hidden border border-gray-200 bg-[#F8FAFC]"
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${product.title} showcase ${idx + 1}`}
-                        className="w-full max-h-[560px] object-cover"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
+              {(!Array.isArray(product.descriptionBlocks) || product.descriptionBlocks.length === 0) &&
+  showcaseList.filter((u) => !/deviestore\.com|unsplash\.com/i.test(u)).length > 0 && (
+    <div className="space-y-6">
+      {showcaseList
+        .filter((imgUrl) => !/deviestore\.com|unsplash\.com/i.test(imgUrl))
+        .map((imgUrl, idx) => (
+          <div
+            key={`${imgUrl.slice(0, 25)}-${idx}`}
+            className="w-full rounded-sm overflow-hidden border border-gray-200 bg-[#F8FAFC]"
+          >
+            <img
+              src={imgUrl}
+              alt={`${product.title} showcase ${idx + 1}`}
+              className="w-full max-h-[560px] object-cover"
+            />
+          </div>
+        ))}
+    </div>
+  )}
+             
 
               {videoList.length > 0 && (
                 <div className="space-y-4">
