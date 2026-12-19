@@ -46,7 +46,7 @@ import {
   toProductSlug,
 } from '@/data/spe-catalog';
 import { SpBrandHeaderLogo } from '@/components/SpBrandLogo';
-
+import RichDescriptionEditor, { DescriptionBlock } from '@/components/RichDescriptionEditor';
 type CartEntry = {
   product: SpeProduct;
   qty: number;
