@@ -868,7 +868,11 @@ const handleForgotPasswordSubmit = (e: React.FormEvent) => {
         descriptionBlocks: formDescBlocks,
         features: parsedFeatures.length > 0 ? parsedFeatures : p.features,
         specs: Object.keys(nextSpecs).length > 0 ? nextSpecs : p.specs,
-      };
+      
+        ...(Array.isArray((globalThis as any).__speVariantDraft) && (globalThis as any).__speVariantDraft.length
+          ? { variants: (globalThis as any).__speVariantDraft }
+          : {}),
+};
     });
 
     updateAndPersistProducts(updated);
@@ -3227,6 +3231,13 @@ const handleForgotPasswordSubmit = (e: React.FormEvent) => {
                                   <span className="text-[11px] font-bold block">Add Photo</span>
                                 </div>
                               )}
+              <div id="spe-variant-editor" className="mt-3 p-3 rounded border border-gray-700 bg-black/60 text-white space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold">Variants (e.g. Lidar / Lidar + Cable)</span>
+                  <button type="button" onClick={() => { const cur = (globalThis as any).__speVariantDraft || []; (globalThis as any).__speVariantDraft = [...cur, { name: "", price: 0, mrp: 0 }]; }} className="px-2 py-1 text-xs rounded bg-white text-black font-medium">+ Add Row</button>
+                </div>
+                <p className="text-[11px] text-gray-400">Save ke baad catalog-sync JSON mein persist hoga; cart (spe_cart_v1) selected variant price lega.</p>
+              </div>
                             </div>
 
                             <label className="w-full py-1.5 px-2 bg-[#00A699] hover:bg-[#008C82] text-white text-xs font-extrabold rounded-sm flex items-center justify-center gap-1 cursor-pointer">
