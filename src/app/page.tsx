@@ -156,6 +156,16 @@ const INITIAL_REVIEWS: CustomerReviewCard[] = [
 ];
 
 function productDetailHref(product: SpeProduct) {
+  const [variantLabel, setVariantLabel] = useState<string>("Option");
+  const [variantRows, setVariantRows] = useState<Array<{ name: string; price: string; mrp: string }>>([]);
+  const addVariantRow = () => setVariantRows((r) => [...r, { name: "", price: "", mrp: "" }]);
+  const removeVariantRow = (i: number) => setVariantRows((r) => r.filter((_, idx) => idx !== i));
+  const updateVariantRow = (i: number, k: "name" | "price" | "mrp", v: string) => setVariantRows((r) => r.map((row, idx) => idx === i ? { ...row, [k]: v } : row));
+  const buildVariantPayload = () => {
+    const cleaned = variantRows.map((r) => ({ name: r.name.trim(), price: Number(r.price), mrp: r.mrp.trim() ? Number(r.mrp) : undefined })).filter((r) => r.name && Number.isFinite(r.price) && r.price > 0);
+    return cleaned.length ? { variantLabel: (variantLabel || "Option").trim(), variants: cleaned } : { variantLabel: undefined, variants: undefined };
+  };
+
   const slug = product.slug || toProductSlug(product.title);
   return `/products/${encodeURIComponent(slug)}`;
 }
