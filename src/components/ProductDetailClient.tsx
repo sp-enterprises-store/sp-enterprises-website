@@ -98,14 +98,14 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
 
   const handleAddToCart = (item: SpeProduct) => {
     try {
+      const extItem = item as SpeProduct & { variants?: Array<{ name: string; price: number; mrp?: number }>; variantLabel?: string };
+      const activeVar = selectedVariant ? extItem.variants?.find((v) => v.name === selectedVariant) : undefined;
+      const cartProduct = activeVar ? { ...item, priceINR: activeVar.price, originalPriceINR: activeVar.mrp ?? item.originalPriceINR, variantName: activeVar.name, variantLabel: extItem.variantLabel || 'Variant' } : item;
       const raw = localStorage.getItem('spe_cart_v1');
-      const existing: Array<{ product: SpeProduct; qty: number }> = raw ? JSON.parse(raw) : [];
-      const idx = existing.findIndex((c) => c.product.id === item.id);
-      if (idx >= 0) {
-        existing[idx].qty += 1;
-      } else {
-        existing.push({ product: item, qty: 1 });
-      }
+      const existing: Array<{ product: SpeProduct & { variantName?: string }; qty: number }> = raw ? JSON.parse(raw) : [];
+      const itemVarKey = (cartProduct as { variantName?: string }).variantName || '';
+      const idx = existing.findIndex((c) => c.product.id === item.id && (c.product.variantName || '') === itemVarKey);
+      if (idx >= 0) { existing[idx].qty += 1; } else { existing.push({ product: cartProduct, qty: 1 }); }
       localStorage.setItem('spe_cart_v1', JSON.stringify(existing));
       setCartCount(existing.reduce((s, i) => s + i.qty, 0));
       setAddedNotice(true);
