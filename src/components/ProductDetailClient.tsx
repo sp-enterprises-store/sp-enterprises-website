@@ -100,7 +100,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
     try {
       const extItem = item as SpeProduct & { variants?: Array<{ name: string; price: number; mrp?: number }>; variantLabel?: string };
       const activeVar = selectedVariant ? extItem.variants?.find((v) => v.name === selectedVariant) : undefined;
-      const cartProduct = activeVar ? { ...item, priceINR: activeVar.price, originalPriceINR: activeVar.mrp ?? item.originalPriceINR, variantName: activeVar.name, variantLabel: extItem.variantLabel || 'Variant' } : item;
+      const cartProduct = item;
       const raw = localStorage.getItem('spe_cart_v1');
       const existing: Array<{ product: SpeProduct & { variantName?: string }; qty: number }> = raw ? JSON.parse(raw) : [];
       const itemVarKey = (cartProduct as { variantName?: string }).variantName || '';
@@ -306,54 +306,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
             </div>
           {Array.isArray(product.variants) && product.variants.length > 0 && (
   <div className="space-y-2 my-4">
-    <div className="flex items-center gap-3">
-      <label className="text-sm font-semibold text-gray-800 whitespace-nowrap">
-        {product.variantLabel || 'Option'}:
-      </label>
-      <select
-        value={selectedVariant}
-        onChange={(e) => setSelectedVariant(e.target.value)}
-        className="flex-1 max-w-xs border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-black"
-      >
-        <option value="">Choose an option</option>
-        {product.variants.map((v, i) => (
-          <option key={i} value={v.name}>
-            {v.name}
-          </option>
-        ))}
-      </select>
-      {selectedVariant && (
-        <button
-          type="button"
-          onClick={() => setSelectedVariant('')}
-          className="text-xs text-gray-500 hover:text-black"
-        >
-          × Clear
-        </button>
-      )}
-    </div>
-
-    {(() => {
-      const activeVar = product.variants?.find((v) => v.name === selectedVariant);
-      if (!activeVar) return null;
-      return (
-        <div className="flex items-baseline gap-2 pt-1">
-          {activeVar.mrp && (
-            <span className="text-sm text-gray-400 line-through">
-              ₹{Number(activeVar.mrp).toLocaleString('en-IN')}
-            </span>
-          )}
-          <span className="text-2xl font-bold text-[#0099FF]">
-            ₹{Number(activeVar.price).toLocaleString('en-IN')}
-          </span>
-          <span className="text-xs text-gray-500">
-            (Inc. All Taxes And With GST Input Credit)
-          </span>
-        </div>
-      );
-    })()}
-  </div>
-)}
            {product.description && (
   <div className="space-y-1.5 text-sm text-gray-700 leading-relaxed">
     {product.description
