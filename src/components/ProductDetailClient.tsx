@@ -1,4 +1,10 @@
 const decodeEntities = (v: string) => v.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const BLOCK_SIZE_MAP: Record<string, { fontSize: string; fontWeight?: number; lineHeight: number }> = {
+  sm: { fontSize: '0.8125rem', lineHeight: 1.5 },
+  base: { fontSize: '1rem', lineHeight: 1.65 },
+  lg: { fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.4 },
+  xl: { fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.25 },
+};
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -42,7 +48,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
   const [allProducts, setAllProducts] = useState<SpeProduct[]>([]);
  const [product, setProduct] = useState<
   (SpeProduct & {
-    descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>;
+    descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string; fontSize?: 'sm' | 'base' | 'lg' | 'xl'; color?: string }>;
     variantLabel?: string;
     variants?: Array<{ name: string; price: number; mrp?: number }>;
   }) 
@@ -424,9 +430,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
                 )}
               </figure>
             ) : (
-              <p key={block.id} className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                {decodeEntities(block.content)}
-              </p>
+              <p key={block.id} className="text-sm text-gray-700 leading-relaxed whitespace-pre-line" style={{ ...(BLOCK_SIZE_MAP[(block as any).fontSize || 'base'] || BLOCK_SIZE_MAP.base), color: (block as any).color || undefined }}>{decodeEntities(block.content)}</p>
             )
           )}
         </div>
