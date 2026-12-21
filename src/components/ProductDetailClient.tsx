@@ -417,22 +417,23 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
                 </h2>
                 {Array.isArray(product.descriptionBlocks) && product.descriptionBlocks.length > 0 ? (
         <div className="space-y-4 pt-1">
-          {product.descriptionBlocks.map((block) =>
-            block.type === 'image' ? (
-              <figure key={block.id} className="space-y-1.5">
-                <img
-                  src={decodeEntities(block.content)}
-                  alt={block.caption || product.title}
-                  className="w-full rounded-lg object-cover border border-gray-200"
-                />
-                {block.caption && (
-                  <figcaption className="text-xs text-gray-500">{block.caption}</figcaption>
-                )}
-              </figure>
-            ) : (
-              <p key={block.id} className="text-sm text-gray-700 leading-relaxed whitespace-pre-line" style={{ ...(BLOCK_SIZE_MAP[(block as any).fontSize || 'base'] || BLOCK_SIZE_MAP.base), color: (block as any).color || undefined }}>{decodeEntities(block.content)}</p>
-            )
-          )}
+          {product.descriptionBlocks.map((block, i) => {
+  if (block.type === 'image') {
+    return (
+      <figure key={block.id || i} className="space-y-1.5">
+        <img src={decodeEntities(block.content || '')} alt={block.caption || product.title} className="w-full rounded-lg object-cover border border-gray-200" />
+        {block.caption && <figcaption className="text-xs text-gray-500">{decodeEntities(block.caption)}</figcaption>}
+      </figure>
+    );
+  }
+  const sz = BLOCK_SIZE_MAP[(block as any).fontSize || 'base'] || BLOCK_SIZE_MAP.base;
+  const clr = (block as any).color || undefined;
+  return (
+    <p key={block.id || i} className="whitespace-pre-line break-words text-[#1E293B]" style={{ ...sz, ...(clr ? { color: clr } : {}) }}>
+      {decodeEntities(block.content || '')}
+    </p>
+  );
+})}
         </div>
       ) : (
         <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
