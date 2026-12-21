@@ -1,5 +1,7 @@
 ﻿'use client';
 
+
+const decodeEntities = (v: string) => v.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 import React, { useRef } from 'react';
 
 export interface DescriptionBlock {
@@ -122,7 +124,7 @@ export default function RichDescriptionEditor({
             </div>
             <textarea
               rows={4}
-              value={blk.content}
+              value={decodeEntities(blk.content)}
               onChange={(e) => updateTextBlock(blk.id, e.target.value)}
               placeholder="Write product description..."
               className="w-full rounded-lg border border-neutral-700 bg-neutral-950 p-2.5 text-sm text-white outline-none focus:border-blue-500"

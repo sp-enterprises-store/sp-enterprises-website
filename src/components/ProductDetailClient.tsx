@@ -1,3 +1,4 @@
+const decodeEntities = (v: string) => v.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -414,7 +415,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
             block.type === 'image' ? (
               <figure key={block.id} className="space-y-1.5">
                 <img
-                  src={block.content}
+                  src={decodeEntities(block.content)}
                   alt={block.caption || product.title}
                   className="w-full rounded-lg object-cover border border-gray-200"
                 />
@@ -424,14 +425,14 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
               </figure>
             ) : (
               <p key={block.id} className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                {block.content}
+                {decodeEntities(block.content)}
               </p>
             )
           )}
         </div>
       ) : (
         <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-          {product.description}
+          {decodeEntities(product.description)}
         </p>
       )}
               </div>
