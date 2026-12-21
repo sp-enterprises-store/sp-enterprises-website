@@ -44,7 +44,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
  const [product, setProduct] = useState<
   (SpeProduct & {
     descriptionBlocks?: Array<{ id: string; type: 'text' | 'image'; content: string; caption?: string }>;
-    variantLabel?: string;
     variants?: Array<{ name: string; price: number; mrp?: number }>;
   }) 
   | null
@@ -56,7 +55,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
   const [activeTab, setActiveTab] = useState<'description' | 'reviews' | 'shipping'>('description');
   const [addedNotice, setAddedNotice] = useState(false);
   const [cartCount, setCartCount] = useState(0);
-  const [selectedVariant, setSelectedVariant] = useState<string>('');
   const [reviewerName, setReviewerName] = useState('');
   const [reviewerRating, setReviewerRating] = useState<number>(5);
   const [reviewerComment, setReviewerComment] = useState('');
@@ -98,8 +96,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
 
   const handleAddToCart = (item: SpeProduct) => {
     try {
-      const extItem = item as SpeProduct & { variants?: Array<{ name: string; price: number; mrp?: number }>; variantLabel?: string };
-      const activeVar = selectedVariant ? extItem.variants?.find((v) => v.name === selectedVariant) : undefined;
       const cartProduct = item;
       const raw = localStorage.getItem('spe_cart_v1');
       const existing: Array<{ product: SpeProduct & { variantName?: string }; qty: number }> = raw ? JSON.parse(raw) : [];
@@ -365,7 +361,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
               >
                 <Phone className="w-4 h-4 text-[#FFB800]" /> {PHONE_DISPLAY}
               </a>
-            </div>
           </div>
         </div>
 
