@@ -97,7 +97,7 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
   const handleAddToCart = (item: SpeProduct) => {
     try {
       const extItem = item as SpeProduct & { variants?: Array<{ name: string; price: number; mrp?: number }>; variantLabel?: string };
-      const activeVar = selectedVariant ? extItem.variants?.find((v) => v.name === selectedVariant) : undefined;
+  const activeVar = undefined;
       const cartProduct = item;
       const raw = localStorage.getItem('spe_cart_v1');
       const existing: Array<{ product: SpeProduct & { variantName?: string }; qty: number }> = raw ? JSON.parse(raw) : [];
@@ -302,30 +302,6 @@ export default function ProductDetailClient({ slugOrId }: { slugOrId: string }) 
                 (Inc. All Taxes And With GST Input Credit) • {ext.deliveryTime || product.importDays} • MOQ: {product.moq}
               </p>
             </div>
-          {Array.isArray(product.variants) && product.variants.length > 0 && (
-  <div className="space-y-2 my-4">
-
-    {(() => {
-      const activeVar = product.variants?.find((v) => v.name === selectedVariant);
-      if (!activeVar) return null;
-      return (
-        <div className="flex items-baseline gap-2 pt-1">
-          {activeVar.mrp && (
-            <span className="text-sm text-gray-400 line-through">
-              ₹{Number(activeVar.mrp).toLocaleString('en-IN')}
-            </span>
-          )}
-          <span className="text-2xl font-bold text-[#0099FF]">
-            ₹{Number(activeVar.price).toLocaleString('en-IN')}
-          </span>
-          <span className="text-xs text-gray-500">
-            (Inc. All Taxes And With GST Input Credit)
-          </span>
-        </div>
-      );
-    })()}
-  </div>
-)}
            {product.description && (
   <div className="space-y-1.5 text-sm text-gray-700 leading-relaxed">
     {product.description
